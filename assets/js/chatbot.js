@@ -1,5 +1,5 @@
 /**
- * AI Chatbot Widget - JavaScript Logic
+ * AI Chatbot Widget - JavaScript Logic with Database Storage
  * Location: wp-content/plugins/ai-chatbot-widget/assets/js/chatbot.js
  */
 
@@ -18,6 +18,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const typingIndicator = document.getElementById("chatbot_typing");
     const chatScroll = document.getElementById("chatbot_chatbox");
 
+    // Track if old chats have been loaded
+    let chatsLoaded = false;
+
     /**
      * Show splash screen
      */
@@ -33,12 +36,18 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /**
-     * Show chat room
+     * Show chat room and load old chats
      */
     function showChatRoom() {
         chatRoom.classList.add("active");
         hideSplash();
         chatInput.focus();
+
+        // Load old chats if not already loaded
+        if (!chatsLoaded) {
+            loadOldChats();
+            chatsLoaded = true;
+        }
     }
 
     /**
@@ -67,7 +76,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="send-content">
                     <p>${escapeHtml(message)}</p>
                 </div>
-                <span>${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                <span>${formatTime(new Date())}</span>
             `;
             chatHistoryPanel.appendChild(messageDiv);
         } else if (sender === 'bot') {
@@ -81,12 +90,41 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="send-content">
                     <p>${escapeHtml(message)}</p>
                 </div>
-                <span>${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                <span>${formatTime(new Date())}</span>
             `;
             chatHistoryPanel.appendChild(messageDiv);
         }
 
         scrollToBottom();
+    }
+
+    /**
+     * Load old chats from database
+     */
+    function loadOldChats() {
+        // Send AJAX request to load chat history
+        jQuery.ajax({
+            url: aiChatbotConfig.ajaxUrl,
+            type: 'POST',
+            data: {
+                action: 'load_chat_history',
+                nonce: aiChatbotConfig.nonce
+            },
+            success: function (response) {
+                if (response.success && response.data.chats && response.data.chats.length > 0) {
+                    // Display each old chat
+                    response.data.chats.forEach(function (chat) {
+                        displayMessage(chat.message, chat.type);
+                    });
+                    console.log('Loaded ' + response.data.chats.length + ' old messages');
+                } else {
+                    console.log('No chat history found');
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error('Error loading chat history:', error);
+            }
+        });
     }
 
     /**
@@ -118,6 +156,56 @@ document.addEventListener("DOMContentLoaded", function () {
      */
     function getPluginUrl() {
         return aiChatbotConfig.pluginUrl || '';
+    }
+
+    /**
+     * Format time for display
+     */
+    function formatTime(date) {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    /**
+     * Clear chat history
+     */
+    function clearChatHistory() {
+        if (confirm('Are you sure you want to delete all chat history? This cannot be undone.')) {
+            jQuery.ajax({
+                url: aiChatbotConfig.ajaxUrl,
+                type: 'POST',
+                data: {
+                    action: 'clear_chat_history',
+                    nonce: aiChatbotConfig.nonce
+                },
+                success: function (response) {
+                    if (response.success) {
+                        // Clear chat window
+                        chatHistoryPanel.innerHTML = '';
+
+                        // Show welcome message
+                        const welcomeDiv = document.createElement('div');
+                        welcomeDiv.className = 'send-msg-wrapper received';
+                        welcomeDiv.innerHTML = `
+                            <i>
+                                <img src="${getPluginUrl()}assets/images/chat-vector.svg" alt="">
+                            </i>
+                            <div class="send-content">
+                                <p>Hi! How can I help you?</p>
+                            </div>
+                            <span>Welcome</span>
+                        `;
+                        chatHistoryPanel.appendChild(welcomeDiv);
+
+                        alert('Chat history cleared successfully');
+                        chatsLoaded = false;
+                    }
+                },
+                error: function (error) {
+                    console.error('Error clearing chat history:', error);
+                    alert('Error clearing chat history');
+                }
+            });
+        }
     }
 
     /**
@@ -190,8 +278,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // Handle message submission
     chatForm.addEventListener("submit", handleSubmit);
 
-    // Optional: Allow closing chat by clicking outside
-    document.addEventListener("click", function (event) {
-        // This is optional - you can remove if not needed
-    });
+    // Make clearChatHistory available globally for HTML buttons
+    window.clearChatHistory = clearChatHistory;
 });

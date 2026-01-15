@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AI Chatbot Widget
  * Description: A practice AI chatbot plugin powered by OpenRouter AI
- * Version: 1.0.0
+ * Version: 2.0.0
  * Author: Mubbashir Hassan
  */
 
@@ -14,9 +14,9 @@ if (!defined('ABSPATH')) {
 // Define plugin constants
 define('AI_CHATBOT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AI_CHATBOT_PLUGIN_URL', plugin_dir_url(__FILE__));
-define('AI_CHATBOT_VERSION', '1.0.0');
+define('AI_CHATBOT_VERSION', '2.0.0');
 
-// Node.js backend URL (change this to your actual server)
+// Node.js backend URL
 define('AI_CHATBOT_BACKEND_URL', 'http://localhost:3000');
 
 class AI_Chatbot_Plugin
@@ -33,6 +33,14 @@ class AI_Chatbot_Plugin
         // Handle AJAX messages
         add_action('wp_ajax_send_message', [$this, 'handle_ajax_message']);
         add_action('wp_ajax_nopriv_send_message', [$this, 'handle_ajax_message']);
+
+        // Handle loading chat history
+        add_action('wp_ajax_load_chat_history', [$this, 'handle_load_chat_history']);
+        add_action('wp_ajax_nopriv_load_chat_history', [$this, 'handle_load_chat_history']);
+
+        // Handle clearing chat history
+        add_action('wp_ajax_clear_chat_history', [$this, 'handle_clear_chat_history']);
+        add_action('wp_ajax_nopriv_clear_chat_history', [$this, 'handle_clear_chat_history']);
 
         // Plugin activation
         register_activation_hook(__FILE__, [$this, 'on_plugin_activation']);
@@ -93,6 +101,9 @@ class AI_Chatbot_Plugin
             wp_send_json_error(['message' => 'Message cannot be empty']);
         }
 
+        // Get user ID (for logged-in users or guests)
+        $user_id = $this->get_user_identifier();
+
         // Send message to Node.js backend
         $response = $this->send_to_backend($user_message);
 
@@ -100,7 +111,89 @@ class AI_Chatbot_Plugin
             wp_send_json_error(['message' => 'Failed to get response from backend']);
         }
 
+        // Save chat message and response to database
+        $this->save_chat_message($user_id, $user_message, $response);
+
         wp_send_json_success(['response' => $response]);
+    }
+
+    /**
+     * Load chat history
+     */
+    public function handle_load_chat_history()
+    {
+        check_ajax_referer('ai_chatbot_nonce', 'nonce');
+
+        $user_id = $this->get_user_identifier();
+
+        // Get all chats for this user
+        $chats = get_option('ai_chatbot_chats_' . $user_id, []);
+
+        wp_send_json_success(['chats' => $chats]);
+    }
+
+    /**
+     * Clear chat history
+     */
+    public function handle_clear_chat_history()
+    {
+        check_ajax_referer('ai_chatbot_nonce', 'nonce');
+
+        $user_id = $this->get_user_identifier();
+
+        // Delete chats from database
+        delete_option('ai_chatbot_chats_' . $user_id);
+
+        wp_send_json_success(['message' => 'Chat history cleared']);
+    }
+
+    /**
+     * Get user identifier (for logged-in or guest users)
+     */
+    private function get_user_identifier()
+    {
+        $user_id = get_current_user_id();
+
+        // For logged-in users
+        if ($user_id) {
+            error_log('AI Chatbot User id: ' . $user_id);
+            return $user_id;
+        }
+
+        // For guest users, use IP address
+        $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field($_SERVER['REMOTE_ADDR']) : 'unknown';
+        error_log('AI Chatbot guest IP: ' . $ip);
+
+        return 'guest_' . $ip;
+    }
+    /**
+     * Save chat message to WordPress database
+     */
+    private function save_chat_message($user_id, $user_message, $bot_response)
+    {
+        // Get existing chats
+        $chats = get_option('ai_chatbot_chats_' . $user_id, []);
+
+        // Add user message
+        $chats[] = [
+            'id' => uniqid('msg_'),
+            'message' => $user_message,
+            'type' => 'user',
+            'timestamp' => current_time('mysql')
+        ];
+
+        // Add bot response
+        $chats[] = [
+            'id' => uniqid('msg_'),
+            'message' => $bot_response,
+            'type' => 'bot',
+            'timestamp' => current_time('mysql')
+        ];
+
+        // Save all chats to database
+        update_option('ai_chatbot_chats_' . $user_id, $chats);
+
+        return true;
     }
 
     /**
@@ -141,8 +234,8 @@ class AI_Chatbot_Plugin
      */
     public function on_plugin_activation()
     {
-        // Activation logic can go here
-        error_log('AI Chatbot Plugin Activated');
+        // Activation logic
+        error_log('AI Chatbot Plugin Activated - Version 2.0.0');
     }
 }
 
