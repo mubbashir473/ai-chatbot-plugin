@@ -1,0 +1,75 @@
+<!-- AI Chatbot Widget HTML Template -->
+
+<div class="open-chat-btn-wrapper">
+    <div id="chatbot_bubble" class="alert-popup">
+        <p>Let me tell you more about the work we have done</p>
+    </div>
+    <button class="open-chat-btn" id="chatbot_icon">
+        <img width="90" height="90" src="<?php echo AI_CHATBOT_PLUGIN_URL; ?>assets/images/Chat-pop-icon.svg"
+            alt="Chat Icon">
+    </button>
+</div>
+
+<!-- Splash Screen (Intro) -->
+<div id="chatbot_splash_intro" class="chat-splash">
+    <div class="chat-room-head">
+        <button id="chatbot_intro_close_btn" class="close-chat-icon"></button>
+    </div>
+    <div class="chat-splash-inner">
+        <img src="<?php echo AI_CHATBOT_PLUGIN_URL; ?>assets/images/chat-vector.svg" alt="Chat Vector">
+        <h4>Hey, I'm AI.</h4>
+        <p>I'm OpenRouter AI assistant. What would you like to know about our projects, technologies and
+            overall experience?</p>
+        <a id="chatbot_splash_cta" class="open-chat-btn" href="#">Chat with me</a>
+    </div>
+</div>
+
+<!-- Main Chat Room -->
+<div id="ai_chatroom" class="chat-room">
+    <!-- Chat Header -->
+    <div class="chat-room-head">
+        <h6>
+            <img src="<?php echo AI_CHATBOT_PLUGIN_URL; ?>assets/images/Chat-pop-icon.svg" alt="">
+            Message AI
+        </h6>
+        <button id="chatbot_close_btn" class="close-chat-icon"></button>
+    </div>
+
+    <!-- Chat Messages Area -->
+    <div class="chat-room-body">
+        <div id="chatbot_chatbox" class="chat-room-scroll">
+            <!-- Chat History -->
+            <div id="chatbot_chat_history_panel">
+                <div class="send-msg-wrapper received">
+                    <i>
+                        <img src="<?php echo AI_CHATBOT_PLUGIN_URL; ?>assets/images/chat-vector.svg" alt="">
+                    </i>
+                    <div class="send-content">
+                        <p>Hi! How can I help you?</p>
+                    </div>
+                    <span>Welcome</span>
+                </div>
+            </div>
+
+            <!-- Typing Indicator (hidden by default) -->
+            <div id="chatbot_typing" class="bot-typing" style="display: none;">
+                <i>
+                    <img src="<?php echo AI_CHATBOT_PLUGIN_URL; ?>assets/images/chat-vector.svg" alt="">
+                </i>
+                <span class="dots-cont">
+                    <span class="dot dot-1"></span>
+                    <span class="dot dot-2"></span>
+                    <span class="dot dot-3"></span>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Input Form -->
+    <form id="chatbot_chat_form" class="chat-room-foot">
+        <input name="chatbot_msg_input" type="text" placeholder="Message">
+        <button id="chatbot_send_btn" type="submit" class="send-btn">
+            <img src="<?php echo AI_CHATBOT_PLUGIN_URL; ?>assets/images/btn-primary.svg" alt="Send">
+        </button>
+    </form>
+</div>
